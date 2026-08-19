@@ -3,14 +3,9 @@ set -e
 
 cd /home/ec2-user/Churn-Prediction-Service
 
-if [ -f /tmp/churn-production.env ]; then
-    cp /tmp/churn-production.env .env
-    rm -f /tmp/churn-production.env
-fi
+rm -rf venv
 
-if [ ! -d "venv" ]; then
-    python3 -m venv venv
-fi
+python3.12 -m venv venv
 
 source venv/bin/activate
 
