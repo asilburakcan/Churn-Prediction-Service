@@ -8,6 +8,11 @@ files:
     overwrite: true
 
 hooks:
+  BeforeInstall:
+    - location: deploy/prepare.sh
+      timeout: 60
+      runas: root
+
   AfterInstall:
     - location: deploy/install.sh
       timeout: 300
