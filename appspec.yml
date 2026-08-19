@@ -1,0 +1,19 @@
+version: 0.0
+
+os: linux
+
+files:
+  - source: /
+    destination: /home/ec2-user/Churn-Prediction-Service
+    overwrite: true
+
+hooks:
+  AfterInstall:
+    - location: deploy/install.sh
+      timeout: 300
+      runas: root
+
+  ApplicationStart:
+    - location: deploy/start.sh
+      timeout: 60
+      runas: root
