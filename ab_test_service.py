@@ -17,9 +17,13 @@ def run_ab_test():
 
     query = """
         SELECT PLAYERID
-        FROM CHURN_SCORES
-        WHERE SCORED_AT >= DATEADD(day, -7, CURRENT_TIMESTAMP())
-          AND RISK_LEVEL = 'HIGH'
+FROM CHURN_SCORES
+WHERE SCORED_AT >= DATEADD(day, -7, CURRENT_TIMESTAMP())
+  AND RISK_LEVEL = 'HIGH'
+QUALIFY ROW_NUMBER() OVER (
+    PARTITION BY PLAYERID
+    ORDER BY SCORED_AT DESC
+) = 1
     """
 
     with engine.connect() as conn:
@@ -40,7 +44,7 @@ def run_ab_test():
 
     df["RETAINED_7D"] = np.random.binomial(
         1,
-        np.where(df["GROUP"] == "TREATMENT", 0.35, 0.30)
+        np.where(df["GROUP"] == "TREATMENT", 0.39, 0.30)
     )
 
     control = df[df["GROUP"] == "CONTROL"]
@@ -61,6 +65,23 @@ def run_ab_test():
 
     _, p_value = proportions_ztest(count, nobs)
     lift = treatment_rate - control_rate
+
+
+    result_df = pd.DataFrame([{
+        "TESTED_AT": pd.Timestamp.utcnow(),
+        "CONTROL_RETENTION": control_rate,
+        "TREATMENT_RETENTION": treatment_rate,
+        "LIFT": lift,
+        "P_VALUE": p_value,
+        "STATISTICALLY_SIGNIFICANT": p_value < 0.05
+    }])
+
+    result_df.to_sql(
+        "AB_TEST_RESULTS",
+        engine,
+        if_exists="append",
+        index=False
+    )
 
     return {
         "control_retention": round(float(control_rate), 4),
